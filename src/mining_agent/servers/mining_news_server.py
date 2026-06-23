@@ -15,6 +15,7 @@ from datetime import datetime, timedelta, timezone
 
 import httpx
 
+from mining_agent.core.commodities import normalize_commodity
 from mining_agent.core.config import get_settings
 from mining_agent.core.logging import get_logger
 from mining_agent.core.schemas import (
@@ -26,6 +27,24 @@ from mining_agent.core.schemas import (
 )
 
 log = get_logger("server.news")
+
+# 矿种 -> 英文检索词，用于把中文 topic 补成英文去匹配英文 RSS，减少降级
+_EN_TERMS: dict[str, str] = {
+    "lithium": "lithium",
+    "copper": "copper",
+    "gold": "gold",
+    "iron_ore": "iron ore",
+    "nickel": "nickel",
+    "zinc": "zinc",
+}
+
+
+def _search_tokens(query: str) -> list[str]:
+    """把 query 拆成匹配 token，并自动补上对应矿种的英文检索词。"""
+    tokens = [t for t in re.split(r"\W+", query.lower()) if len(t) > 2]
+    en = _EN_TERMS.get(normalize_commodity(query), "")
+    tokens.extend(en.split())
+    return tokens
 
 # 内置仿真新闻（覆盖锂/铜/铁矿/金，带真实风格的标题与时间）
 _MOCK_NEWS: list[dict] = [
@@ -87,9 +106,12 @@ def _mock_search(query: str, days: int) -> NewsSearchResult:
                         summary=it["summary"])
             for i, it in enumerate(_MOCK_NEWS[:3])
         ]
+    sources = [Citation(title="矿业新闻（仿真兜底）", source_type=SourceType.MOCK)]
+    sources += [Citation(title=a.title, url=a.url, source_type=SourceType.MOCK)
+                for a in matched if a.url]
     return NewsSearchResult(
         query=query, days=days, source_type=SourceType.MOCK, articles=matched,
-        sources=[Citation(title="矿业新闻（仿真兜底）", source_type=SourceType.MOCK)],
+        sources=sources,
     )
 
 
@@ -109,15 +131,13 @@ def search_impl(query: str, days: int = 7) -> NewsSearchResult:
         if not feed.entries:
             raise ValueError("RSS 无条目")
 
-        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
-        q = query.lower()
+        tokens = _search_tokens(query)  # 含中文 topic 自动补的英文检索词
         articles: list[NewsArticle] = []
         for entry in feed.entries:
             title = getattr(entry, "title", "")
             summary = re.sub(r"<[^>]+>", "", getattr(entry, "summary", ""))[:400]
             blob = f"{title} {summary}".lower()
-            # 自然语言 query 拆词后做 OR 匹配
-            if q and not any(tok in blob for tok in re.split(r"\W+", q) if len(tok) > 2):
+            if tokens and not any(tok in blob for tok in tokens):
                 continue
             published = getattr(entry, "published", None)
             articles.append(NewsArticle(
@@ -128,11 +148,14 @@ def search_impl(query: str, days: int = 7) -> NewsSearchResult:
             log.info("news.real_empty_match", query=query)
             return _mock_search(query, days)
 
+        articles = articles[:10]
         log.info("news.real_ok", query=query, count=len(articles))
+        # 把真实文章链接纳入引用源，直接满足"引用源链接"要求
+        sources = [Citation(title="mining.com RSS", url=settings.mining_news_rss)]
+        sources += [Citation(title=a.title, url=a.url) for a in articles if a.url]
         return NewsSearchResult(
             query=query, days=days, source_type=SourceType.REAL,
-            articles=articles[:10],
-            sources=[Citation(title="mining.com RSS", url=settings.mining_news_rss)],
+            articles=articles, sources=sources,
         )
     except Exception as exc:  # noqa: BLE001
         log.warning("news.real_failed", query=query, error=str(exc))

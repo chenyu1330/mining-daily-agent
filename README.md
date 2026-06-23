@@ -104,9 +104,9 @@ mining-daily-agent/
 
 | 数据源 | 真实采集 | mock 兜底触发条件 |
 |---|---|---|
-| 新闻 | ✅ mining.com RSS + HTTP 正文抽取 | 网络失败 / RSS 空 / 关键词无命中 / `USE_MOCK=true` |
-| 储量 | ✅ httpx 下载 PDF + pdfplumber 正则抽取 | 非 http URL / 解析不出表 / `USE_MOCK=true` |
-| 价格 | ⚙️ 可配 `PRICE_API_URL` 真实接口 | 默认走**确定性仿真生成器**（LME/SHFE 有登录墙与频控，难以稳定免费获取） |
+| 新闻 | ✅ mining.com RSS + HTTP 正文抽取（中文 topic 自动补英文检索词） | 网络失败 / RSS 空 / 关键词无命中 / `USE_MOCK=true` |
+| 储量 | ✅ pdfplumber 真解析：支持真实 PDF 链接或本地文件；仓库内置可解析的示例 NI 43-101（`examples/sample_ni43101_pilgangoora.pdf`） | 非 http/非本地文件 / 解析不出表 / `USE_MOCK=true` |
+| 价格 | ✅ 铜/金/铁矿走 **Yahoo Finance** 公开行情（HG=F / GC=F / TIO=F，免费无 key）；亦可配 `PRICE_API_URL` | 锂/锌/镍无免费现货源、Yahoo 抓取失败 → 确定性仿真生成器 |
 | LLM 推理 | ✅ **始终真实** DeepSeek（`deepseek-chat`） | 无降级——按要求必须真实 LLM |
 
 > 设计原则：**真实优先、失败降级、来源透明**。所有 mock 数据都带 `[mock]` 标记，并在简报中显式声明，Agent 会主动建议人工复核。

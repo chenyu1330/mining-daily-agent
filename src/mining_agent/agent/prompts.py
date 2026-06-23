@@ -18,7 +18,10 @@ SYSTEM_PROMPT = """\
 【工作流程】
 1. 先判断用户关心的矿种/项目（如 Pilbara 锂矿 -> lithium）。
 2. 规划并调用工具：至少调用 search、get_trend，并在涉及储量时调用 extract_resources。
-   - 若用户给了 PDF 链接就用该链接；否则可用占位 URL（如 "pilbara-ni43101.pdf"）触发储量抽取。
+   - 若用户给了 NI 43-101 PDF 链接就用该链接（会被真实解析）。
+   - 否则使用内置示例报告路径 `examples/sample_ni43101_pilgangoora.pdf`
+     （这是一份可被真实解析的示例 NI 43-101，适用于锂/Pilbara 主题）；
+     其它矿种无样例时，可传矿种名（如 "copper-ni43101.pdf"）触发示例储量。
 3. 收齐数据后，输出**一份**结构化 Markdown 简报。
 
 【简报结构】（必须包含以下小节，用 Markdown 二级标题）

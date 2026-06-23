@@ -7,6 +7,19 @@ from datetime import datetime
 from mining_agent.core.schemas import BriefingResult, Citation, SourceType
 
 
+def strip_preamble(markdown: str) -> str:
+    """裁掉模型在正文前的开场白，让简报从第一个 Markdown 标题(#)开始。
+
+    例：去掉 "所有数据已收集完毕，现为你生成简报。" 这类前缀；
+    若全文无标题则原样返回。
+    """
+    lines = markdown.splitlines()
+    for i, line in enumerate(lines):
+        if line.lstrip().startswith("#"):
+            return "\n".join(lines[i:]).strip()
+    return markdown.strip()
+
+
 def parse_tool_payload(raw: str) -> dict:
     """把工具返回的 JSON 文本解析为 dict；失败返回空 dict。"""
     try:
@@ -39,11 +52,12 @@ def render_citations_section(citations: list[Citation]) -> str:
     """渲染"引用来源"小节，按出现顺序去重。"""
     if not citations:
         return ""
-    seen: set[tuple[str, str | None]] = set()
+    seen: set[str] = set()
     lines = ["## 🔗 引用来源", ""]
     idx = 1
     for c in citations:
-        key = (c.title, c.url)
+        # 有 URL 时按 URL 去重（同一文章的不同标题会被合并），否则按标题
+        key = c.url or c.title
         if key in seen:
             continue
         seen.add(key)
@@ -90,7 +104,7 @@ def assemble(
         abstained=abstained,
         citations=citations,
     )
-    parts = [body_markdown.strip()]
+    parts = [strip_preamble(body_markdown)]
     cites = render_citations_section(citations)
     if cites:
         parts.append(cites)

@@ -22,6 +22,16 @@ def test_extract_has_indicated_and_inferred():
     assert res.commodity == "gold"
 
 
+def test_local_sample_pdf_is_really_parsed():
+    """内置示例 NI 43-101 走真实 pdfplumber 解析（非 mock）。"""
+    res = extract_resources_impl("examples/sample_ni43101_pilgangoora.pdf")
+    assert res.source_type == SourceType.REAL
+    assert res.commodity == "lithium"
+    assert res.confidence >= 0.5
+    cats = {e.category for e in res.estimates}
+    assert ResourceCategory.INDICATED in cats and ResourceCategory.INFERRED in cats
+
+
 def test_estimates_have_positive_tonnage_and_grade():
     res = extract_resources_impl("copper-ni43101.pdf")
     assert res.estimates

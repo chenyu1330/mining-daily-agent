@@ -4,7 +4,7 @@ services:
     image: mining-daily-agent:0.1.0
     container_name: mining-daily-agent
     ports:
-      - "8000:8000"
+      - "${API_PORT:-8000}:8000"
     environment:
       # 必填：真实 DeepSeek API Key（从宿主机 .env 或 shell 传入）
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?需要设置 DEEPSEEK_API_KEY}

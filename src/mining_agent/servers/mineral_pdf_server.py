@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import io
 import re
+from pathlib import Path
 
 import httpx
 
@@ -88,18 +89,27 @@ def _mock_extract(pdf_url: str) -> ResourceExtraction:
 
 def extract_resources_impl(pdf_url: str) -> ResourceExtraction:
     settings = get_settings()
-    if settings.use_mock or not pdf_url.lower().startswith("http"):
+    is_http = pdf_url.lower().startswith("http")
+    local_path = Path(pdf_url)
+    is_local = local_path.is_file()
+
+    # 既非 http 也非本地存在文件，或强制 mock -> 走兜底
+    if settings.use_mock or not (is_http or is_local):
         return _mock_extract(pdf_url)
 
     try:
         import pdfplumber
 
-        resp = httpx.get(pdf_url, timeout=settings.http_timeout, follow_redirects=True,
-                         headers={"User-Agent": "mining-daily-agent/0.1"})
-        resp.raise_for_status()
+        if is_http:
+            resp = httpx.get(pdf_url, timeout=settings.http_timeout, follow_redirects=True,
+                             headers={"User-Agent": "mining-daily-agent/0.1"})
+            resp.raise_for_status()
+            content = resp.content
+        else:
+            content = local_path.read_bytes()
 
         text_parts: list[str] = []
-        with pdfplumber.open(io.BytesIO(resp.content)) as pdf:
+        with pdfplumber.open(io.BytesIO(content)) as pdf:
             for page in pdf.pages[:40]:  # 限页数，避免超大 PDF 拖垮
                 text_parts.append(page.extract_text() or "")
         full = "\n".join(text_parts)

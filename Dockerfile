@@ -1,14 +1,11 @@
 FROM python:3.11-slim
 
-# pdfplumber 依赖一些系统库（图像/字体），保险起见装上
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        build-essential libjpeg-dev zlib1g-dev \
-    && rm -rf /var/lib/apt/lists/*
-
+# pdfplumber / Pillow / pdfminer.six 均提供 manylinux wheel，无需系统编译依赖。
 WORKDIR /app
 
 COPY requirements.txt pyproject.toml ./
 COPY src ./src
+COPY examples ./examples
 RUN pip install --no-cache-dir -e .
 
 ENV PYTHONUNBUFFERED=1 \
