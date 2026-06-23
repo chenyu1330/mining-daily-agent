@@ -1,0 +1,23 @@
+{
+  "_comment": "工具级 ground truth：离线、确定性、可复现。验证 MCP 工具输出契约的正确性，而非 LLM 文风。",
+  "commodity_normalization": [
+    {"input": "Pilbara 锂矿", "expected": "lithium"},
+    {"input": "copper porphyry", "expected": "copper"},
+    {"input": "上海钢联铁矿石", "expected": "iron_ore"},
+    {"input": "Newmont gold", "expected": "gold"},
+    {"input": "锌冶炼", "expected": "zinc"}
+  ],
+  "price_determinism": [
+    {"commodity": "copper", "date": "2026-06-01"},
+    {"commodity": "lithium", "date": "2026-06-01"},
+    {"commodity": "gold", "date": "2026-06-01"}
+  ],
+  "reserves_extraction": [
+    {"pdf": "pilbara-ni43101.pdf", "commodity": "lithium", "min_categories": 2},
+    {"pdf": "newmont-gold-ni43101.pdf", "commodity": "gold", "min_categories": 2}
+  ],
+  "news_queries": [
+    {"query": "lithium", "days": 7, "min_articles": 1},
+    {"query": "铜", "days": 7, "min_articles": 1}
+  ]
+}

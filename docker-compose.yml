@@ -1,0 +1,21 @@
+services:
+  mining-agent-api:
+    build: .
+    image: mining-daily-agent:0.1.0
+    container_name: mining-daily-agent
+    ports:
+      - "8000:8000"
+    environment:
+      # 必填：真实 DeepSeek API Key（从宿主机 .env 或 shell 传入）
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?需要设置 DEEPSEEK_API_KEY}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      AGENT_MODEL: ${AGENT_MODEL:-deepseek-chat}
+      # 离线演示可设为 true（仍需真实 LLM Key）
+      USE_MOCK: ${USE_MOCK:-false}
+      LOG_FORMAT: json
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

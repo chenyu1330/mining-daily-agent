@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# 环境与密钥
+.env
+
+# 测试/缓存
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 输出
+*.out.md
+briefing_*.md
+
+# 系统
+.DS_Store
